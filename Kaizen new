@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaizen Service Report Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #ffffff 50%, #d1fae5 100%);
+            min-height: 100vh;
+        }
+
+        /* Report Page Styling */
+        .report-page {
+            width: 210mm;
+            min-height: 297mm;
+            padding: 0mm 15mm 15mm 15mm;
+            margin: 10px auto;
+            background: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            position: relative;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 11pt;
+        }
+
+        .header-img {
+            width: 85%;
+            height: auto;
+            margin-bottom: 10px;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+            margin-top: 0;
+            padding-top: 0;
+        }
+
+        .report-title {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            text-decoration: underline;
+            margin: 8px 0 12px 0;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            border: 2px solid #000;
+            font-size: 10pt;
+            background: white;
+        }
+
+        .info-table td {
+            border: 1px solid #000;
+            padding: 5px 8px;
+            font-size: 10pt;
+            vertical-align: top;
+            line-height: 1.3;
+        }
+
+        .info-table .label {
+            font-weight: bold;
+            background-color: #e8e8e8;
+            width: 25%;
+            color: #000;
+        }
+
+        .report-content {
+            white-space: pre-wrap;
+            line-height: 1.4;
+            font-size: 10pt;
+            margin-bottom: 50mm;
+            text-align: left;
+            padding-left: 0;
+        }
+
+        .report-footer {
+            position: absolute;
+            bottom: 15mm;
+            left: 15mm;
+            right: 15mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 9pt;
+        }
+
+        .footer-section {
+            width: 48%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .footer-left {
+            text-align: left;
+        }
+
+        .footer-right {
+            text-align: right;
+            align-items: flex-end;
+        }
+
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-bottom: 6px;
+            width: 100%;
+        }
+
+        .stamp-img {
+            max-width: 80px;
+            max-height: 80px;
+            margin-bottom: 6px;
+        }
+
+        .timesheet-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            border: 2px solid #000;
+            font-size: 10pt;
+            background: white;
+        }
+
+        .timesheet-table th,
+        .timesheet-table td {
+            border: 1px solid #000;
+            padding: 5px 8px;
+            text-align: center;
+            font-size: 10pt;
+            line-height: 1.3;
+        }
+
+        .timesheet-table th {
+            background-color: #d0d0d0;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .timesheet-table tr:nth-child(even) {
+            background-color: #f8f8f8;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 16px;
+        }
+
+        .image-container {
+            border: 2px solid #000;
+            padding: 8px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .image-container img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .image-label {
+            position: absolute;
+            bottom: 8px;
+            left: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 2px 6px;
+            font-size: 8pt;
+            border-radius: 3px;
+        }
+
+        /* Form Styling */
+        .form-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .form-header {
+            background: linear-gradient(135deg, #2563eb 0%, #16a34a 100%);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 12px 12px 0 0;
+            margin: -24px -24px 24px -24px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .tab-container {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 24px;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+
+        .tab:hover:not(.active) {
+            background-color: #f3f4f6;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 6px;
+            color: #374151;
+            font-size: 14px;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 300px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .person-card {
+            background: #f9fafb;
+            border-left: 4px solid #2563eb;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(22, 163, 74, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px -1px rgba(22, 163, 74, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .preview-container {
+            background: #f3f4f6;
+            border-radius: 16px;
+            padding: 16px;
+            max-height: calc(100vh - 150px);
+            overflow-y: auto;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            .report-page {
+                width: 100%;
+                min-height: auto;
+                transform: scale(0.5);
+                transform-origin: top left;
+                margin: 5px auto;
+            }
+        }
+
+        .header-section {
+            text-align: center;
+            margin-bottom: 32px;
+            padding-top: 24px;
+        }
+
+        .header-icon {
+            width: 64px;
+            height: 64px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border-radius: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3);
+        }
+
+        .main-title {
+            font-size: 36px;
+            font-weight: bold;
+            color: #111827;
+            margin-bottom: 8px;
+        }
+
+        .main-subtitle {
+            color: #6b7280;
+            font-size: 16px;
+        }
+
+        .file-upload-label {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #eff6ff;
+            color: #2563eb;
+            border-radius: 999px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+
+        .file-upload-label:hover {
+            background: #dbeafe;
+        }
+
+        .image-preview {
+            margin-top: 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .image-preview img {
+            width: 100%;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-section">
+        <div class="header-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+        </div>
+        <h1 class="main-title">Kaizen Service Report Generator</h1>
+        <p class="main-subtitle">Create professional service reports with ease</p>
+    </div>
+
+    <div style="max-width: 1400px; margin: 0 auto; padding: 0 20px;">
+        <div class="grid-2" style="align-items: start;">
+            <!-- Form Panel -->
+            <div class="form-container">
+                <div class="form-header">
+                    📋 Report Configuration
+                </div>
+
+                <div class="tab-container">
+                    <div class="tab active" onclick="switchTab('details')">Report Details</div>
+                    <div class="tab" onclick="switchTab('timesheet')">Timesheet & Images</div>
+                </div>
+
+                <!-- Tab 1: Report Details -->
+                <div id="tab-details" class="tab-content active">
+                    <div class="grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Vessel Name</label>
+                            <input type="text" id="vesselName" class="form-input" value="MV Ocean Star">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">IMO</label>
+                            <input type="text" id="imo" class="form-input" value="9876543">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Attn</label>
+                            <input type="text" id="attn" class="form-input" value="Chief Engineer">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Date</label>
+                            <input type="text" id="date" class="form-input" value="04th September 2025">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Location</label>
+                            <input type="text" id="location" class="form-input" value="Singapore Port">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">PO No.</label>
+                            <input type="text" id="poNo" class="form-input" value="PO-2025-7890">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Start/Mobilization</label>
+                            <input type="text" id="start" class="form-input" value="26/09/2025 08:00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Kaizen Reference</label>
+                            <input type="text" id="kaizenRef" class="form-input" value="KZ-REF-2025-456">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">End/Demobilization</label>
+                            <input type="text" id="end" class="form-input" value="28/09/2025 17:00">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Total Pages</label>
+                            <input type="text" id="totalPages" class="form-input" value="3" readonly style="background: #f3f4f6;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" id="jobTitle" class="form-input" value="Senior Service Engineer">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Crew Name</label>
+                            <input type="text" id="crewName" class="form-input" value="John Doe">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Job Scope</label>
+                        <input type="text" id="jobScope" class="form-input" value="Rectification of Hyper Mist System">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Report Body</label>
+                        <textarea id="reportBody" class="form-textarea">Summary:
+Onboard Vessel on 04th September 2025, Discussed with Vessel Engineer about issue Reported.
+Jobs Done
+Discussion with Vessel Engineer:
+The 440V ACB trips when operating the Bow thruster.
+Motor checked with megger; found to be in good condition.
+All power terminals inspected; no issues identified.
+Motor coupling disconnected; motor run idle, drew high current, and a sound was observed from the top portion of the motor.
+Motor wires disconnected; starter panel operated independently without tripping, indicating the fault occurs under load.
+Testing and Inspection:
+Repeated tests confirmed the same results.
+ACB was removed and inspected; main contact was normal.
+Control fuse found corroded, replaced with ship spare.</textarea>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Timesheet & Images -->
+                <div id="tab-timesheet" class="tab-content">
+                    <div class="form-group">
+                        <label class="form-label">Number of Persons</label>
+                        <select id="personCount" class="form-select" onchange="updatePersonForms()">
+                            <option value="1">1 Person</option>
+                            <option value="2" selected>2 Persons</option>
+                            <option value="3">3 Persons</option>
+                            <option value="4">4 Persons</option>
+                            <option value="5">5 Persons</option>
+                            <option value="6">6 Persons</option>
+                            <option value="7">7 Persons</option>
+                        </select>
+                    </div>
+
+                    <div id="personForms"></div>
+
+                    <div style="border-top: 2px solid #e5e7eb; margin: 24px 0; padding-top: 24px;">
+                        <label class="form-label" style="font-size: 18px; margin-bottom: 16px;">Documentation Photos</label>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Image 1</label>
+                                <label class="file-upload-label">
+                                    📷 Choose Image
+                                    <input type="file" accept="image/*" onchange="handleImageUpload(0, this)" style="display: none;">
+                                </label>
+                                <div id="preview-0"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Image 2</label>
+                                <label class="file-upload-label">
+                                    📷 Choose Image
+                                    <input type="file" accept="image/*" onchange="handleImageUpload(1, this)" style="display: none;">
+                                </label>
+                                <div id="preview-1"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Image 3</label>
+                                <label class="file-upload-label">
+                                    📷 Choose Image
+                                    <input type="file" accept="image/*" onchange="handleImageUpload(2, this)" style="display: none;">
+                                </label>
+                                <div id="preview-2"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Image 4</label>
+                                <label class="file-upload-label">
+                                    📷 Choose Image
+                                    <input type="file" accept="image/*" onchange="handleImageUpload(3, this)" style="display: none;">
+                                </label>
+                                <div id="preview-3"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 24px; padding-top: 24px; border-top: 2px solid #e5e7eb;">
+                    <button id="generateBtn" class="btn btn-primary" onclick="generatePDF()" style="width: 100%;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Generate PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview Panel -->
+            <div style="position: sticky; top: 20px;">
+                <div class="form-container" style="padding: 0;">
+                    <div class="form-header" style="margin: 0; border-radius: 12px 12px 0 0;">
+                        👁️ Live Preview
+                    </div>
+                    <div class="preview-container" id="previewContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const HEADER_IMAGE = "https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/user_68be84136312c839d5956f44/23378b03b_KaizenOffshoreMarineSolutionsPteLtd138GulCircleSingapore-629600Tel6569092799EmailsaleskaizengroupsgcomWebwwwkaizengroupsgcom.png";
+        const STAMP_IMAGE = "https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/object/public/base44-prod/public/user_68be84136312c839d5956f44/11d1894a9_stamp.png";
+        const LINES_PER_PAGE = 20;
+        const MIN_LINES_FOR_NEW_PAGE = 3;
+
+        // Global state
+        let personData = [
+            { name: "John Smith", designation: "Senior Technician", inTime: "08:00", outTime: "17:00", remarks: "Normal Hours" },
+            { name: "Michael Chen", designation: "Technician", inTime: "08:00", outTime: "17:00", remarks: "Normal Hours" }
+        ];
+        let docImages = [null, null, null, null];
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById('tab-' + tabName).classList.add('active');
+        }
+
+        // Person forms management
+        function updatePersonForms() {
+            const count = parseInt(document.getElementById('personCount').value);
+            const container = document.getElementById('personForms');
+            container.innerHTML = '';
+
+            // Adjust personData array
+            while (personData.length < count) {
+                personData.push({ name: "", designation: "", inTime: "", outTime: "", remarks: "" });
+            }
+            while (personData.length > count) {
+                personData.pop();
+            }
+
+            // Create forms
+            for (let i = 0; i < count; i++) {
+                const person = personData[i];
+                container.innerHTML += `
+                    <div class="person-card">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <div style="width: 32px; height: 32px; background: #dbeafe; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #2563eb; font-weight: bold;">
+                                ${i + 1}
+                            </div>
+                            <h4 style="font-weight: 600; color: #111827;">Person ${i + 1}</h4>
+                        </div>
+                        <div class="grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Name</label>
+                                <input type="text" class="form-input" value="${person.name}" onchange="personData[${i}].name = this.value; updatePreview();">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Designation</label>
+                                <input type="text" class="form-input" value="${person.designation}" onchange="personData[${i}].designation = this.value; updatePreview();">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">In Time</label>
+                                <input type="text" class="form-input" placeholder="HH:MM" value="${person.inTime}" onchange="personData[${i}].inTime = this.value; updatePreview();">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Out Time</label>
+                                <input type="text" class="form-input" placeholder="HH:MM" value="${person.outTime}" onchange="personData[${i}].outTime = this.value; updatePreview();">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Remarks</label>
+                            <input type="text" class="form-input" value="${person.remarks}" onchange="personData[${i}].remarks = this.value; updatePreview();">
+                        </div>
+                    </div>
+                `;
+            }
+            updatePreview();
+        }
+
+        // Image upload handling
+        function handleImageUpload(index, input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    docImages[index] = e.target.result;
+                    document.getElementById('preview-' + index).innerHTML = `
+                        <div class="image-preview">
+                            <img src="${e.target.result}" alt="Preview ${index + 1}">
+                        </div>
+                    `;
+                    updatePreview();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Get form values
+        function getFormData() {
+            return {
+                vesselName: document.getElementById('vesselName').value,
+                imo: document.getElementById('imo').value,
+                attn: document.getElementById('attn').value,
+                date: document.getElementById('date').value,
+                location: document.getElementById('location').value,
+                poNo: document.getElementById('poNo').value,
+                start: document.getElementById('start').value,
+                kaizenRef: document.getElementById('kaizenRef').value,
+                end: document.getElementById('end').value,
+                totalPages: document.getElementById('totalPages').value,
+                jobTitle: document.getElementById('jobTitle').value,
+                crewName: document.getElementById('crewName').value,
+                jobScope: document.getElementById('jobScope').value,
+                reportBody: document.getElementById('reportBody').value
+            };
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Split report into pages
+        function splitReportIntoPages(reportBody) {
+            const lines = reportBody.split('\n');
+            const pages = [];
+            let currentPage = [];
+            let lineCount = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                currentPage.push(lines[i]);
+                lineCount++;
+
+                const remaining = lines.length - i - 1;
+                if (lineCount >= LINES_PER_PAGE || 
+                    (lineCount >= LINES_PER_PAGE - 2 && remaining >= MIN_LINES_FOR_NEW_PAGE)) {
+                    pages.push(currentPage.join('\n'));
+                    currentPage = [];
+                    lineCount = 0;
+                }
+            }
+
+            if (currentPage.length > 0) {
+                pages.push(currentPage.join('\n'));
+            }
+
+            return pages;
+        }
+
+        // Build info table
+        function buildInfoTable(formData) {
+            return `
+                <table class="info-table">
+                    <tr>
+                        <td class="label">Vessel Name</td>
+                        <td>: ${escapeHtml(formData.vesselName)}</td>
+                        <td class="label">IMO</td>
+                        <td>: ${escapeHtml(formData.imo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Attn</td>
+                        <td>: ${escapeHtml(formData.attn)}</td>
+                        <td class="label">Date</td>
+                        <td>: ${escapeHtml(formData.date)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Location</td>
+                        <td>: ${escapeHtml(formData.location)}</td>
+                        <td class="label">PO No.</td>
+                        <td>: ${escapeHtml(formData.poNo)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Start/Mobilization</td>
+                        <td>: ${escapeHtml(formData.start)}</td>
+                        <td class="label">Kaizen Reference</td>
+                        <td>: ${escapeHtml(formData.kaizenRef)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">End/Demobilization</td>
+                        <td>: ${escapeHtml(formData.end)}</td>
+                        <td class="label">Total Page(s)</td>
+                        <td>: ${escapeHtml(formData.totalPages)}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Job Title</td>
+                        <td colspan="3">: ${escapeHtml(formData.jobTitle)}</td>
+                    </tr>
+                </table>
+            `;
+        }
+
+        // Build footer
+        function buildFooter() {
+            return `
+                <div class="report-footer">
+                    <div class="footer-section footer-left">
+                        <div class="signature-line"></div>
+                        <div>Master/Chief Engineer</div>
+                        <div>(Signature/Ship Stamp)</div>
+                    </div>
+                    <div class="footer-section footer-right">
+                        <img src="${STAMP_IMAGE}" alt="Stamp" class="stamp-img">
+                        <div class="signature-line"></div>
+                        <div>Kaizen Offshore & Marine</div>
+                        <div>Solutions Pte Ltd</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Build report page - Header at VERY TOP of ALL pages
+        function buildReportPage(formData, content, isFirstPage, isContinuation) {
+            return `
+                <div class="report-page">
+                    <img src="${HEADER_IMAGE}" alt="Header" class="header-img">
+                    <div class="report-title">SERVICE REPORT${isContinuation ? ' (CONTINUED)' : ''}</div>
+                    ${isFirstPage ? buildInfoTable(formData) : ''}
+                    <div class="report-content">${escapeHtml(content)}</div>
+                    ${buildFooter()}
+                </div>
+            `;
+        }
+
+        // Build timesheet page - Header at VERY TOP
+        function buildTimesheetPage(formData) {
+            let rows = '';
+            personData.forEach((person, i) => {
+                rows += `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(person.name)}</td>
+                        <td>${escapeHtml(person.designation)}</td>
+                        <td>${escapeHtml(person.inTime)}</td>
+                        <td>${escapeHtml(person.outTime)}</td>
+                        <td>${escapeHtml(person.remarks)}</td>
+                    </tr>
+                `;
+            });
+
+            return `
+                <div class="report-page">
+                    <img src="${HEADER_IMAGE}" alt="Header" class="header-img">
+                    <div class="report-title">TIME SHEET</div>
+                    ${buildInfoTable(formData)}
+                    <table class="timesheet-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%;">S/N</th>
+                                <th style="width: 25%;">NAME OF THE PERSON</th>
+                                <th style="width: 20%;">DESIGNATION</th>
+                                <th style="width: 15%;">TIME IN</th>
+                                <th style="width: 15%;">TIME OUT</th>
+                                <th style="width: 20%;">REMARKS</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                    <div style="margin-top: 12px; font-size: 9pt;">
+                        <div>*Weekday-Normal Hours-0800 to 1700hrs/Overtime-1700hrs to 2400hrs/Overnight-2400 to 0800hrs</div>
+                        <div>**Whole Day Saturdays, Sundays & PH – Overtime</div>
+                    </div>
+                    ${buildFooter()}
+                </div>
+            `;
+        }
+
+        // Build images page - Header at VERY TOP
+        function buildImagesPage(formData) {
+            let imageHtml = '';
+            docImages.forEach((img, i) => {
+                imageHtml += `
+                    <div class="image-container" style="position: relative;">
+                        ${img ? `<img src="${img}" alt="Image ${i + 1}">` : `<div style="color: #999;">Image ${i + 1}<br>[Not uploaded]</div>`}
+                        <div class="image-label">Image ${i + 1}</div>
+                    </div>
+                `;
+            });
+
+            return `
+                <div class="report-page">
+                    <img src="${HEADER_IMAGE}" alt="Header" class="header-img">
+                    <div class="report-title">DOCUMENTATION PHOTOS</div>
+                    ${buildInfoTable(formData)}
+                    <div class="image-grid">${imageHtml}</div>
+                    ${buildFooter()}
+                </div>
+            `;
+        }
+
+        // Update preview
+        function updatePreview() {
+            const formData = getFormData();
+            const contentPages = splitReportIntoPages(formData.reportBody);
+            const totalPages = contentPages.length + 2;
+            
+            document.getElementById('totalPages').value = totalPages;
+            formData.totalPages = totalPages;
+
+            let html = '';
+            contentPages.forEach((content, i) => {
+                // Header appears on ALL pages
+                html += buildReportPage(formData, content, i === 0, i > 0);
+            });
+            html += buildTimesheetPage(formData);
+            html += buildImagesPage(formData);
+
+            document.getElementById('previewContainer').innerHTML = html;
+        }
+
+        // Generate PDF
+        async function generatePDF() {
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Generating PDF... Please wait';
+
+            try {
+                await new Promise(resolve => setTimeout(resolve, 500));
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+                const pages = document.querySelectorAll('#previewContainer .report-page');
+
+                for (let i = 0; i < pages.length; i++) {
+                    const page = pages[i];
+                    
+                    const canvas = await html2canvas(page, {
+                        scale: 3,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false,
+                        allowTaint: true,
+                        width: 210 * 3.779,
+                        height: 297 * 3.779
+                    });
+
+                    const imgData = canvas.toDataURL('image/png', 1.0);
+                    if (i > 0) pdf.addPage();
+                    
+                    pdf.addImage(imgData, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+                }
+
+                const formData = getFormData();
+                const fileName = `Kaizen_Service_Report_${formData.vesselName.replace(/\s+/g, '_')}.pdf`;
+                pdf.save(fileName);
+
+            } catch (error) {
+                console.error('PDF Generation Error:', error);
+                alert('Error generating PDF. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Generate PDF
+                `;
+            }
+        }
+
+        // Auto-update preview on input change
+        document.addEventListener('input', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+                updatePreview();
+            }
+        });
+
+        // Initialize
+        updatePersonForms();
+        updatePreview();
+    </script>
+</body>
+</html>
